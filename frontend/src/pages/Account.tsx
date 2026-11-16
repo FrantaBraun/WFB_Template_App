@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { apiFetch } from '../api/client'
 import ChangePasswordCard from '../components/ChangePasswordCard'
+import PortalLinkCard from '../components/PortalLinkCard'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import usePageMeta from '../hooks/usePageMeta'
@@ -318,6 +319,8 @@ export default function Account() {
       </form>
 
       <ChangePasswordCard />
+
+      <PortalLinkCard />
 
       {/* Deliberately not inside the Profile <form> above: this toggle saves
           instantly (see ThemeToggle), unlike the rest of the profile fields
