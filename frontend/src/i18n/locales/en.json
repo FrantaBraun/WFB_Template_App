@@ -221,6 +221,16 @@
       "error": "The password could not be changed. Check the current password.",
       "noPassword": "This account signs in with Google and has no password to change."
     },
+    "portalCard": {
+      "title": "Account on the auth service",
+      "description": "Your sign-in, profile and data access are managed by the shared authentication service. You stay signed in when you open it.",
+      "profile": "Manage your account",
+      "security": "Security settings",
+      "consents": "Privacy and data access",
+      "opening": "Opening…",
+      "error": "The account page is not available right now. Please try again later.",
+      "signInAgain": "This sign-in is too old for the link. Sign out, sign in again and try once more."
+    },
     "pageTitle": "Account",
     "pageDescription": "Manage your account details.",
     "accountCard": {
