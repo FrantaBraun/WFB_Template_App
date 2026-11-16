@@ -196,6 +196,28 @@ class AuthClient:
         )
         r.raise_for_status()
 
+    async def portal_ticket(self, *, access_token: str, target: str = "profile") -> dict:
+        """POST /api/auth/portal-ticket - asks for a one-time URL that opens the
+        auth portal (My Account) with the user already signed in. Returns
+        {url, expires_in}. Needs BOTH the key and the user's ACCESS token (not
+        the refresh token), and the session must have been issued to this
+        application: the token's `azp` is our application id and `sid` is set.
+        `target` is the tab the portal opens: "profile", "security" or
+        "consents". Raises on non-2xx: 401 = invalid token or ended session,
+        403 = the session belongs to another application (or an older session
+        without `azp`/`sid`), 422 = unknown target.
+
+        The URL carries a ticket that works once, for about a minute: whoever
+        opens it is signed in as the user. Never log or store it."""
+        self._require_api_key()
+        r = await self._http.post(
+            "/api/auth/portal-ticket",
+            json={"target": target},
+            headers={"Authorization": f"Bearer {access_token}"},
+        )
+        r.raise_for_status()
+        return r.json()
+
     async def get_public_key(self) -> str:
         self._require_api_key()
         r = await self._http.get("/api/auth/public-key")
