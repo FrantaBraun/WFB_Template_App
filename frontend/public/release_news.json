@@ -1,5 +1,6 @@
 {
   "unreleased": [
+    "Fixed the production build, which stopped at a leftover homepage file of another application (it imported files that exist only there); nothing changes on screen",
     "The Account page has a card that opens the user's account on the auth service - profile, security settings or privacy and data access - in the same tab with the user already signed in, while the sign-in to this application stays; an older sign-in that the link cannot be made for is asked to sign in once more",
     "Fixed the production build, which stopped at two leftovers (an unused footer parameter and an unused import) and so could not be packaged; nothing changes on screen",
     "Two-step sign-in: a user with an authenticator app is asked for the code - or a backup code - after the password, and after Google sign-in too, on a new step of the sign-in page; a wrong or expired code, too many attempts and a stronger sign-in demanded by the application are explained in Czech and English",
