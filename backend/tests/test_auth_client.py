@@ -277,6 +277,45 @@ async def test_google_exchange_mfa_required_raises_with_challenge(auth_test_sett
     await client.aclose()
 
 
+@respx.mock
+async def test_portal_ticket_sends_bearer_key_and_target(auth_test_settings):
+    route = respx.post("https://auth.test/api/auth/portal-ticket").mock(
+        return_value=Response(200, json={"url": "https://auth.test/handoff#ticket=abc", "expires_in": 60})
+    )
+    client = AuthClient(auth_test_settings)
+    result = await client.portal_ticket(access_token="user-access", target="security")
+    assert result == {"url": "https://auth.test/handoff#ticket=abc", "expires_in": 60}
+    request = route.calls.last.request
+    assert request.headers["Authorization"] == "Bearer user-access"
+    assert request.headers["X-Api-Key"] == "test-api-key"
+    assert json.loads(request.content) == {"target": "security"}
+    await client.aclose()
+
+
+@respx.mock
+async def test_portal_ticket_defaults_to_the_profile_tab(auth_test_settings):
+    route = respx.post("https://auth.test/api/auth/portal-ticket").mock(
+        return_value=Response(200, json={"url": "https://auth.test/handoff#ticket=abc", "expires_in": 60})
+    )
+    client = AuthClient(auth_test_settings)
+    await client.portal_ticket(access_token="user-access")
+    assert json.loads(route.calls.last.request.content) == {"target": "profile"}
+    await client.aclose()
+
+
+@pytest.mark.parametrize("status", [401, 403, 422])
+@respx.mock
+async def test_portal_ticket_raises_on_refusal(auth_test_settings, status):
+    respx.post("https://auth.test/api/auth/portal-ticket").mock(
+        return_value=Response(status, json={"detail": "refused"})
+    )
+    client = AuthClient(auth_test_settings)
+    with pytest.raises(httpx.HTTPStatusError) as excinfo:
+        await client.portal_ticket(access_token="user-access")
+    assert excinfo.value.response.status_code == status
+    await client.aclose()
+
+
 @pytest.fixture()
 def no_key_client():
     return AuthClient(Settings(auth_url="https://auth.test", auth_api_key=""))
@@ -303,6 +342,7 @@ def no_key_client():
         lambda c: c.request_password_reset(email="a@example.com"),
         lambda c: c.confirm_password_reset(token="t", new_password="password123"),
         lambda c: c.change_password(access_token="a", current_password="old", new_password="password123"),
+        lambda c: c.portal_ticket(access_token="a"),
     ],
 )
 async def test_every_method_requires_api_key(no_key_client, call):
