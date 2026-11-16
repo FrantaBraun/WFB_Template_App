@@ -3,9 +3,10 @@
 # Freely available as a template for building custom applications.
 
 from typing import NoReturn
+from urllib.parse import urlparse
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from fastapi.security import HTTPAuthorizationCredentials
 
 from app.api.auth.schemas import (
@@ -15,6 +16,7 @@ from app.api.auth.schemas import (
     LoginRequest,
     LogoutRequest,
     PasswordResetConfirmBody,
+    PortalLinkRequest,
     PasswordResetRequestBody,
     RefreshRequest,
     RegisterRequest,
@@ -24,7 +26,7 @@ from app.api.auth.schemas import (
 from app.api.deps import get_current_user
 from app.config import get_settings
 from app.models.user import User
-from app.security.jwt import bearer_scheme
+from app.security.jwt import bearer_scheme, get_current_user_claims
 from app.services.auth_client import auth_client
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import get_db
@@ -125,6 +127,45 @@ async def google_exchange(body: GoogleExchangeRequest) -> dict:
         return await auth_client.google_exchange(code=body.code)
     except httpx.HTTPStatusError as exc:
         _raise_for_response(exc.response)
+
+
+@router.post("/portal-link")
+async def portal_link(
+    response: Response,
+    body: PortalLinkRequest = PortalLinkRequest(),
+    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
+    _claims: dict = Depends(get_current_user_claims),
+) -> dict:
+    """The link from the profile page to the auth portal (My Account), with the
+    user arriving already signed in. The frontend calls this when the user
+    CLICKS (not when the page renders: the ticket lives about a minute and
+    works once) and then sends the browser to the returned `url`.
+
+    The token is verified locally first (`get_current_user_claims`), then
+    forwarded with our X-Api-Key to the auth service, which checks the session
+    is alive and was issued to this application (401 / 403 otherwise; an
+    expired access token is the frontend's usual refresh-and-retry). Only the
+    URL the auth service returned goes back - never a destination taken from
+    the request - and only if it is an http(s) URL, so the portal link cannot
+    be turned into anything else.
+
+    The URL is a credential for a minute: it is neither logged nor stored here,
+    and the answer is `no-store`."""
+    try:
+        ticket = await auth_client.portal_ticket(
+            access_token=credentials.credentials, target=body.target
+        )
+    except httpx.HTTPStatusError as exc:
+        _raise_for_response(exc.response)
+
+    url = ticket.get("url") if isinstance(ticket, dict) else None
+    parsed = urlparse(url) if isinstance(url, str) else None
+    if parsed is None or parsed.scheme not in ("http", "https") or not parsed.netloc:
+        # Not logged with the URL itself: it may hold a live ticket.
+        raise HTTPException(status_code=502, detail="The account portal is not available")
+
+    response.headers["Cache-Control"] = "no-store"
+    return {"url": url}
 
 
 @router.post("/refresh")

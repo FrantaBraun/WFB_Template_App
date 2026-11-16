@@ -59,6 +59,13 @@ class GoogleExchangeRequest(BaseModel):
     code: str = Field(min_length=1, max_length=512)
 
 
+class PortalLinkRequest(BaseModel):
+    """Body for POST /api/auth/portal-link - which tab of the auth portal's My
+    Account the link opens. Anything else is a 422, as it is upstream."""
+
+    target: Literal["profile", "security", "consents"] = "profile"
+
+
 class RefreshRequest(BaseModel):
     """Body for POST /api/auth/refresh - exchanges a refresh token for a new
     access/refresh pair."""

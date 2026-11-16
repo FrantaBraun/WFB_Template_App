@@ -91,6 +91,16 @@
       "error": "Heslo se nepodařilo změnit. Zkontrolujte současné heslo.",
       "noPassword": "Tento účet se přihlašuje přes Google a nemá žádné heslo, které by šlo změnit."
     },
+    "portalCard": {
+      "title": "Účet na autorizačním serveru",
+      "description": "Přihlášení, profil a přístup k údajům spravuje sdílená autorizační služba. Po otevření zůstanete přihlášeni.",
+      "profile": "Spravovat účet",
+      "security": "Zabezpečení účtu",
+      "consents": "Soukromí a přístup k údajům",
+      "opening": "Otevírám…",
+      "error": "Stránka účtu teď není dostupná. Zkuste to prosím později.",
+      "signInAgain": "Toto přihlášení je pro odkaz příliš staré. Odhlaste se, přihlaste se znovu a zkuste to ještě jednou."
+    },
     "pageTitle": "Účet",
     "pageDescription": "Spravujte údaje svého účtu.",
     "accountCard": {

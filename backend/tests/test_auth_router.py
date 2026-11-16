@@ -7,8 +7,10 @@ proxied to a mocked auth.withfbraun.com and asserting the BFF's own
 consent_required -> 403 conversion and bearer-auth requirements."""
 
 import json
+import logging
 import uuid
 
+import pytest
 import respx
 from httpx import ASGITransport, AsyncClient, Response
 
@@ -646,3 +648,146 @@ def test_google_exchange_used_code_propagates_401(client):
 def test_google_exchange_rejects_blank_code(client):
     assert client.post("/api/auth/google/exchange", json={"code": ""}).status_code == 422
     assert client.post("/api/auth/google/exchange", json={}).status_code == 422
+
+
+def _portal_ticket_route(url="https://auth.withfbraun.com/handoff#ticket=SECRET-TICKET"):
+    return respx.post(f"{AUTH_URL}/api/auth/portal-ticket").mock(
+        return_value=Response(200, json={"url": url, "expires_in": 60})
+    )
+
+
+def _signed_in(rsa_keypair, monkeypatch, make_access_token):
+    """A bearer header with a token this app will verify locally."""
+    _, public_pem = rsa_keypair
+    monkeypatch.setattr("app.security.jwt._public_key", public_pem)
+    return {"Authorization": f"Bearer {make_access_token(sub=str(uuid.uuid4()))}"}
+
+
+@respx.mock
+def test_portal_link_returns_the_url_and_forwards_token_key_and_target(
+    client, make_access_token, rsa_keypair, monkeypatch
+):
+    headers = _signed_in(rsa_keypair, monkeypatch, make_access_token)
+    route = _portal_ticket_route()
+
+    resp = client.post("/api/auth/portal-link", json={"target": "security"}, headers=headers)
+
+    assert resp.status_code == 200
+    assert resp.json() == {"url": "https://auth.withfbraun.com/handoff#ticket=SECRET-TICKET"}
+    # A ticket works once: nothing may cache the answer.
+    assert resp.headers["Cache-Control"] == "no-store"
+    request = route.calls.last.request
+    assert request.headers["Authorization"] == headers["Authorization"]
+    assert request.headers["X-Api-Key"]
+    assert json.loads(request.content) == {"target": "security"}
+
+
+@respx.mock
+def test_portal_link_defaults_to_the_profile_tab(client, make_access_token, rsa_keypair, monkeypatch):
+    headers = _signed_in(rsa_keypair, monkeypatch, make_access_token)
+    route = _portal_ticket_route()
+
+    assert client.post("/api/auth/portal-link", json={}, headers=headers).status_code == 200
+    assert json.loads(route.calls.last.request.content) == {"target": "profile"}
+
+    assert client.post("/api/auth/portal-link", headers=headers).status_code == 200
+    assert json.loads(route.calls.last.request.content) == {"target": "profile"}
+
+
+@respx.mock
+def test_portal_link_rejects_an_unknown_target_without_asking_upstream(
+    client, make_access_token, rsa_keypair, monkeypatch
+):
+    headers = _signed_in(rsa_keypair, monkeypatch, make_access_token)
+    route = _portal_ticket_route()
+
+    resp = client.post("/api/auth/portal-link", json={"target": "admin"}, headers=headers)
+
+    assert resp.status_code == 422
+    assert not route.called
+
+
+@respx.mock
+def test_portal_link_requires_a_valid_bearer_token(client, rsa_keypair, monkeypatch):
+    _, public_pem = rsa_keypair
+    monkeypatch.setattr("app.security.jwt._public_key", public_pem)
+    route = _portal_ticket_route()
+
+    missing = client.post("/api/auth/portal-link", json={})
+    garbage = client.post("/api/auth/portal-link", json={}, headers={"Authorization": "Bearer not-a-jwt"})
+
+    assert missing.status_code in (401, 403)
+    assert garbage.status_code == 401
+    # The key must never be spent on a token we can already see is bad.
+    assert not route.called
+
+
+@respx.mock
+def test_portal_link_session_ended_propagates_401(client, make_access_token, rsa_keypair, monkeypatch):
+    headers = _signed_in(rsa_keypair, monkeypatch, make_access_token)
+    respx.post(f"{AUTH_URL}/api/auth/portal-ticket").mock(
+        return_value=Response(401, json={"detail": "The session has ended; sign in again"})
+    )
+
+    resp = client.post("/api/auth/portal-link", json={}, headers=headers)
+
+    # The frontend's apiFetch answers a 401 with one refresh-and-retry.
+    assert resp.status_code == 401
+    assert resp.json()["detail"] == "The session has ended; sign in again"
+
+
+@respx.mock
+def test_portal_link_session_of_another_application_propagates_403(
+    client, make_access_token, rsa_keypair, monkeypatch
+):
+    headers = _signed_in(rsa_keypair, monkeypatch, make_access_token)
+    respx.post(f"{AUTH_URL}/api/auth/portal-ticket").mock(
+        return_value=Response(403, json={"detail": "This session was not issued to your application"})
+    )
+
+    resp = client.post("/api/auth/portal-link", json={}, headers=headers)
+
+    assert resp.status_code == 403
+    assert "not issued" in resp.json()["detail"]
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        {"expires_in": 60},  # no url at all
+        {"url": "", "expires_in": 60},
+        {"url": "javascript:alert(1)", "expires_in": 60},  # never anything but http(s)
+        {"url": "/handoff#ticket=x", "expires_in": 60},  # relative: not a destination
+        {"url": 5, "expires_in": 60},
+    ],
+)
+@respx.mock
+def test_portal_link_refuses_an_unusable_upstream_url(
+    client, make_access_token, rsa_keypair, monkeypatch, answer
+):
+    headers = _signed_in(rsa_keypair, monkeypatch, make_access_token)
+    respx.post(f"{AUTH_URL}/api/auth/portal-ticket").mock(return_value=Response(200, json=answer))
+
+    resp = client.post("/api/auth/portal-link", json={}, headers=headers)
+
+    assert resp.status_code == 502
+    assert "url" not in resp.json()
+
+
+@respx.mock
+def test_portal_link_never_logs_the_ticket(
+    client, make_access_token, rsa_keypair, monkeypatch, caplog
+):
+    """The URL is a credential for a minute (whoever opens it is signed in as
+    the user): it must not reach the logs, on success or on a refused answer."""
+    headers = _signed_in(rsa_keypair, monkeypatch, make_access_token)
+    caplog.set_level(logging.DEBUG)
+    _portal_ticket_route()
+    client.post("/api/auth/portal-link", json={}, headers=headers)
+
+    respx.post(f"{AUTH_URL}/api/auth/portal-ticket").mock(
+        return_value=Response(200, json={"url": "javascript:SECRET-TICKET", "expires_in": 60})
+    )
+    client.post("/api/auth/portal-link", json={}, headers=headers)
+
+    assert "SECRET-TICKET" not in caplog.text
