@@ -175,7 +175,7 @@ function Toolbar({
   const activeHeadingLevel = HEADING_LEVELS.find((level) => editor.isActive('heading', { level })) ?? 'p'
 
   return (
-    <div className="flex flex-wrap items-center gap-1 border-b border-slate-200 p-2 dark:border-slate-800">
+    <div className="rte-toolbar flex flex-wrap items-center gap-1 border-b border-slate-200 p-2 dark:border-slate-800">
       <select
         value={activeHeadingLevel}
         onChange={(e) => {
@@ -325,6 +325,8 @@ interface RichTextEditorProps {
    * the editing area scrolls inside. The parent needs a definite height.
    */
   fill?: boolean
+  /** Extra classes for the editor's outer box, so a page can restyle the toolbar and the frame (the toolbar has the class `rte-toolbar`). */
+  className?: string
 }
 
 interface LinkDialogState {
@@ -353,6 +355,7 @@ export default function RichTextEditor({
   extensions,
   renderBody,
   fill = false,
+  className = '',
 }: RichTextEditorProps) {
   const { t } = useTranslation()
   const mentionableRef = useRef<MentionableItem[]>([])
@@ -483,7 +486,7 @@ export default function RichTextEditor({
 
   return (
     <div
-      className={`overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950 ${fill ? 'flex h-full min-h-0 flex-col' : ''}`}
+      className={`overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950 ${fill ? 'flex h-full min-h-0 flex-col' : ''} ${className}`}
     >
       <div className="shrink-0">
       {inSource ? (
