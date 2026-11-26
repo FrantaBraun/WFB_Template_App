@@ -6,8 +6,10 @@
 
 import { useTranslation } from 'react-i18next'
 import usePageMeta from '../../hooks/usePageMeta'
+import { iconAt, serviceIcons, stepIcons } from './icons'
+import { ServiceIllustration } from './illustrations'
 import { JsonLd } from './seo'
-import { card, ContactCta, mutedText, PageShell, Section } from './ui'
+import { card, ContactCta, IconBadge, mutedText, PageShell, Section } from './ui'
 
 interface Service {
   title: string
@@ -44,18 +46,29 @@ export default function ServicesPage() {
       />
 
       <div className="grid gap-5">
-        {services.map((service) => (
-          <section key={service.title} className={`${card} sm:p-8`}>
-            <h2 className="text-xl font-semibold tracking-tight">{service.title}</h2>
-            <p className={`mt-3 max-w-2xl ${mutedText}`}>{service.text}</p>
-            <ul className="mt-4 space-y-2">
-              {service.points.map((point) => (
-                <li key={point} className="flex gap-3">
-                  <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-violet-600 dark:bg-violet-400" />
-                  <span>{point}</span>
-                </li>
-              ))}
-            </ul>
+        {services.map((service, index) => (
+          // The picture comes first in the markup so it tops the card on a phone; from sm up it sits beside the
+          // text, alternating sides.
+          <section
+            key={service.title}
+            className={`${card} flex flex-col gap-6 sm:flex-row sm:items-center sm:p-8 ${index % 2 === 0 ? '' : 'sm:flex-row-reverse'}`}
+          >
+            <ServiceIllustration index={index} className="h-36 w-full shrink-0 sm:h-auto sm:w-60" />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-3">
+                <IconBadge icon={iconAt(serviceIcons, index)} />
+                <h2 className="text-xl font-semibold tracking-tight">{service.title}</h2>
+              </div>
+              <p className={`mt-4 max-w-2xl ${mutedText}`}>{service.text}</p>
+              <ul className="mt-4 space-y-2">
+                {service.points.map((point) => (
+                  <li key={point} className="flex gap-3">
+                    <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-violet-600 dark:bg-violet-400" />
+                    <span>{point}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </section>
         ))}
       </div>
@@ -64,11 +77,11 @@ export default function ServicesPage() {
         <ol className="space-y-5">
           {steps.map((step, index) => (
             <li key={step.title} className="flex gap-4">
-              <span
-                aria-hidden="true"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-violet-100 font-semibold text-violet-800 dark:bg-violet-950 dark:text-violet-200"
-              >
-                {index + 1}
+              <span aria-hidden="true" className="relative shrink-0">
+                <IconBadge icon={iconAt(stepIcons, index)} />
+                <span className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-violet-700 text-xs font-semibold text-white dark:bg-violet-300 dark:text-slate-900">
+                  {index + 1}
+                </span>
               </span>
               <div>
                 <h3 className="font-semibold">{step.title}</h3>

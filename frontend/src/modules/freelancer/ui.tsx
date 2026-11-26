@@ -10,6 +10,7 @@
 // app, with dark: variants because dark mode is class-based.
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import type { Icon } from './icons'
 
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 dark:focus-visible:outline-violet-400'
 
@@ -27,6 +28,18 @@ export function ButtonLink({ to, variant = 'primary', children }: { to: string; 
     <Link to={to} className={variant === 'primary' ? primaryButton : secondaryButton}>
       {children}
     </Link>
+  )
+}
+
+/** A rounded violet tile holding an icon (from icons.tsx); decorative, the text next to it says the same. */
+export function IconBadge({ icon: IconComponent, className = '' }: { icon: Icon; className?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300 ${className}`}
+    >
+      <IconComponent className="h-6 w-6" />
+    </span>
   )
 }
 

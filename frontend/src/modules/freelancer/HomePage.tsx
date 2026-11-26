@@ -8,8 +8,9 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import usePageMeta from '../../hooks/usePageMeta'
 import { usePublicData, type ContactInfo, type ProjectPreview } from './data'
+import { iconAt, principleIcons, serviceIcons } from './icons'
 import { JsonLd } from './seo'
-import { ButtonLink, card, container, ContactCta, mutedText, Paragraphs, textLink } from './ui'
+import { ButtonLink, card, container, ContactCta, IconBadge, mutedText, Paragraphs, textLink } from './ui'
 
 interface TextItem {
   title: string
@@ -64,10 +65,13 @@ export default function HomePage() {
         <section>
           <h2 className="text-2xl font-semibold tracking-tight">{t('home.services.title')}</h2>
           <ul className="mt-6 grid gap-4 sm:grid-cols-2">
-            {services.map((service) => (
-              <li key={service.title} className={card}>
-                <h3 className="text-lg font-semibold">{service.title}</h3>
-                <p className={`mt-2 ${mutedText}`}>{service.text}</p>
+            {services.map((service, index) => (
+              <li key={service.title} className={`${card} flex items-start gap-4`}>
+                <IconBadge icon={iconAt(serviceIcons, index)} />
+                <div>
+                  <h3 className="text-lg font-semibold">{service.title}</h3>
+                  <p className={`mt-2 ${mutedText}`}>{service.text}</p>
+                </div>
               </li>
             ))}
           </ul>
@@ -81,10 +85,13 @@ export default function HomePage() {
         <section>
           <h2 className="text-2xl font-semibold tracking-tight">{t('home.principles.title')}</h2>
           <ul className="mt-6 grid gap-4 sm:grid-cols-2">
-            {principles.map((principle) => (
-              <li key={principle.title} className={`${card} border-l-4 border-l-violet-300 dark:border-l-violet-700`}>
-                <h3 className="text-lg font-semibold">{principle.title}</h3>
-                <p className={`mt-2 ${mutedText}`}>{principle.text}</p>
+            {principles.map((principle, index) => (
+              <li key={principle.title} className={`${card} flex items-start gap-4 border-l-4 border-l-violet-300 dark:border-l-violet-700`}>
+                <IconBadge icon={iconAt(principleIcons, index)} />
+                <div>
+                  <h3 className="text-lg font-semibold">{principle.title}</h3>
+                  <p className={`mt-2 ${mutedText}`}>{principle.text}</p>
+                </div>
               </li>
             ))}
           </ul>
