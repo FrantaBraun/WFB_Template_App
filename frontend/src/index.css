@@ -67,6 +67,15 @@
   color-scheme: dark;
 }
 
+/* The list a <select> opens is drawn from its <option>s. A select whose own background is
+   transparent or tinted gave a light list with light text in the dark theme, so the options
+   are given their colours here instead of leaving it to the browser. */
+.dark select option,
+.dark select optgroup {
+  background-color: #0f172a;
+  color: #e2e8f0;
+}
+
 html,
 body,
 #root {
