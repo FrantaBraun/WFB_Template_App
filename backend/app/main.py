@@ -19,6 +19,7 @@ from app.modules.registry import (
     start_background_tasks,
     stop_background_tasks,
 )
+from app.security.jwt import require_app_ids
 from app.services.auth_client import auth_client
 
 settings = get_settings()
@@ -32,7 +33,9 @@ async def lifespan(app: FastAPI):
     """FastAPI startup/shutdown hook: lets every enabled module run its own
     startup check, starts the background tasks of every enabled module (and
     stops them again on shutdown), then closes the shared AuthClient's HTTP
-    connection and disposes the DB engine's connection pool."""
+    connection and disposes the DB engine's connection pool.
+    A missing AUTH_APP_IDS stops the startup (see app.security.jwt)."""
+    require_app_ids()
     logger.info("Application startup")
     enabled_keys = load_enabled_module_keys()
     run_startup_hooks(enabled_keys)
