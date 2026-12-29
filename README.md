@@ -98,6 +98,16 @@ The app is now running at `http://localhost:5173`.
 
 This template doesn't implement its own authentication — it delegates to a shared identity service. Register your own application on [auth.withfbraun.com](https://auth.withfbraun.com) to get an API key, then set `AUTH_API_KEY` in `backend/.env`. Every single call to the auth service requires it — the backend refuses to make the request at all if it's missing, rather than silently sending an empty key (the auth service treats an empty key as "no application context" and skips its consent check entirely).
 
+### 4. Setting `AUTH_APP_IDS`
+
+Every application of the auth service gets access tokens signed with the same key, so the backend also checks who a token was issued to: its `azp` claim must be one of `AUTH_APP_IDS`, else the request gets 401. Set it in `backend/.env` to a JSON list with your application's id (the one in the address of its page on the auth portal, `/integrator/apps/<id>`; the application your `AUTH_API_KEY` belongs to):
+
+```
+AUTH_APP_IDS=["00000000-0000-0000-0000-000000000000"]
+```
+
+Add further ids only if other applications of your group send their users' tokens to this backend. The backend does not start while the list is empty, so **set it on a server before upgrading it** to a release with this check. A sign-in from before the auth service issued `azp` is refused too; the user signs in again.
+
 ## Running tests
 
 ```bash
