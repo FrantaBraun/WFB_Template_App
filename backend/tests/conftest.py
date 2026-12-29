@@ -38,6 +38,19 @@ def _reset_public_key_cache():
     jwt_module._public_key = None
 
 
+@pytest.fixture(autouse=True)
+def stored_admin_flag_is_current(monkeypatch):
+    """require_admin reads an administrator's role from the auth service again
+    on every request. Tests of admin routes just set User.is_admin and are not
+    about that lookup, so it is switched off here; test_require_admin.py
+    overrides this fixture to test the real one."""
+
+    async def _confirmed(*args, **kwargs) -> None:
+        return None
+
+    monkeypatch.setattr("app.api.deps.confirm_admin_role", _confirmed)
+
+
 def generate_rsa_keypair() -> tuple[str, str]:
     """Return (private_pem, public_pem) for a throwaway RSA keypair."""
     private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
