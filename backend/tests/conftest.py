@@ -17,9 +17,13 @@ from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 import app.security.jwt as jwt_module
-from app.config import Settings
+from app.config import Settings, get_settings
 from app.database import engine
 from app.main import app
+
+# This application's id on the (fake) auth service: the `azp` of the tokens
+# make_access_token signs, and the one the backend is set to accept.
+TEST_APP_ID = "aaaaaaaa-1111-2222-3333-444444444444"
 
 
 @pytest.fixture()
@@ -49,6 +53,12 @@ def stored_admin_flag_is_current(monkeypatch):
         return None
 
     monkeypatch.setattr("app.api.deps.confirm_admin_role", _confirmed)
+
+
+@pytest.fixture(autouse=True)
+def _own_app_id(monkeypatch):
+    """The running settings accept TEST_APP_ID only, whatever backend/.env says."""
+    monkeypatch.setattr(get_settings(), "auth_app_ids", [uuid.UUID(TEST_APP_ID)])
 
 
 def generate_rsa_keypair() -> tuple[str, str]:
@@ -95,6 +105,7 @@ def make_access_token(rsa_keypair):
             "role_name": "user",
             "email_verified": True,
             "subscription": None,
+            "azp": TEST_APP_ID,
             "iat": now,
             "exp": now + 900,
         }
