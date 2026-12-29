@@ -4,6 +4,7 @@
 
 from functools import lru_cache
 from pathlib import Path
+from uuid import UUID
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -63,6 +64,13 @@ class Settings(BaseSettings):
     # Authorization (auth.withfbraun.com)
     auth_url: str = "https://auth.withfbraun.com"
     auth_api_key: str = ""
+    # Application ids whose access tokens this backend accepts (the token's
+    # `azp` claim): our own application on the auth service, plus others of
+    # the same group only if their tokens are really sent here. Every
+    # application's tokens are signed with the same key, so this is what keeps
+    # a token the user gave to another application out. A JSON list, like
+    # cors_origins. Required: the application does not start while it is empty.
+    auth_app_ids: list[UUID] = []
 
     # Contact form module (app/modules/kontaktni_formular) - recipient for
     # every submission; empty by default so a deployment that enables the

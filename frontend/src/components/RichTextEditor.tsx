@@ -4,7 +4,7 @@
  * Freely available as a template for building custom applications.
  */
 
-import { Extension } from '@tiptap/core'
+import { Extension, type Extensions } from '@tiptap/core'
 import ColorExtension from '@tiptap/extension-color'
 import FontFamilyExtension from '@tiptap/extension-font-family'
 import ImageExtension from '@tiptap/extension-image'
@@ -14,7 +14,7 @@ import { FontSize, TextStyle as TextStyleExtension } from '@tiptap/extension-tex
 import { EditorContent, ReactRenderer, useEditor, type Editor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import Suggestion, { type SuggestionOptions } from '@tiptap/suggestion'
-import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import tippy, { type Instance as TippyInstance } from 'tippy.js'
 import LinkDialog from './LinkDialog'
@@ -175,7 +175,7 @@ function Toolbar({
   const activeHeadingLevel = HEADING_LEVELS.find((level) => editor.isActive('heading', { level })) ?? 'p'
 
   return (
-    <div className="flex flex-wrap items-center gap-1 border-b border-slate-200 p-2 dark:border-slate-800">
+    <div className="rte-toolbar flex flex-wrap items-center gap-1 border-b border-slate-200 p-2 dark:border-slate-800">
       <select
         value={activeHeadingLevel}
         onChange={(e) => {
@@ -307,6 +307,26 @@ interface RichTextEditorProps {
   loadMentionables?: () => Promise<MentionableItem[]>
   /** Uploads an image and resolves to its public URL; without it, the toolbar has no Image button. */
   uploadImage?: (file: File) => Promise<string>
+  /**
+   * Called with the TipTap editor once it exists (and with null when it goes away), so a page can
+   * read its state or run its commands: a word count, an outline, moving the cursor to a paragraph.
+   */
+  onEditor?: (editor: Editor | null) => void
+  /** Extra TipTap extensions (a page layout, say). Read once, when the editor is created. */
+  extensions?: Extensions
+  /**
+   * Draws the editing area: receives the editor's content element and returns what to show in its
+   * place, so a page can wrap it (a sheet of paper, a scroll area). Without it the content sits in
+   * the default padded box.
+   */
+  renderBody?: (content: ReactNode) => ReactNode
+  /**
+   * Fill the height of the parent instead of growing with the text: the toolbar stays on top and
+   * the editing area scrolls inside. The parent needs a definite height.
+   */
+  fill?: boolean
+  /** Extra classes for the editor's outer box, so a page can restyle the toolbar and the frame (the toolbar has the class `rte-toolbar`). */
+  className?: string
 }
 
 interface LinkDialogState {
@@ -326,7 +346,17 @@ interface LinkDialogState {
  * extension. The source mode edits any HTML, but the server sanitizes every
  * save, so only allowed tags survive (scripts, styles and other-origin
  * frames never do). */
-export default function RichTextEditor({ value, onChange, loadMentionables, uploadImage }: RichTextEditorProps) {
+export default function RichTextEditor({
+  value,
+  onChange,
+  loadMentionables,
+  uploadImage,
+  onEditor,
+  extensions,
+  renderBody,
+  fill = false,
+  className = '',
+}: RichTextEditorProps) {
   const { t } = useTranslation()
   const mentionableRef = useRef<MentionableItem[]>([])
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -365,10 +395,19 @@ export default function RichTextEditor({ value, onChange, loadMentionables, uplo
       TableKit.configure({ table: { resizable: false } }),
       VideoEmbed,
       MentionSuggestion.configure({ suggestion: createMentionSuggestion(() => mentionableRef.current) }),
+      ...(extensions ?? []),
     ],
     content: value,
     onUpdate: ({ editor }) => onChange(editor.getHTML()),
   })
+
+  // Hands the editor to the page that asked for it; the page's own callback may change identity every render.
+  const onEditorRef = useRef(onEditor)
+  onEditorRef.current = onEditor
+  useEffect(() => {
+    onEditorRef.current?.(editor)
+    return () => onEditorRef.current?.(null)
+  }, [editor])
 
   async function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
@@ -446,7 +485,10 @@ export default function RichTextEditor({ value, onChange, loadMentionables, uplo
   const inSource = sourceText !== null
 
   return (
-    <div className="overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
+    <div
+      className={`overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950 ${fill ? 'flex h-full min-h-0 flex-col' : ''} ${className}`}
+    >
+      <div className="shrink-0">
       {inSource ? (
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 p-2 dark:border-slate-800">
           <p className="text-xs text-slate-500 dark:text-slate-400">{t('editor.htmlSourceHint')}</p>
@@ -461,6 +503,7 @@ export default function RichTextEditor({ value, onChange, loadMentionables, uplo
           onToggleSource={toggleSource}
         />
       )}
+      </div>
       <input ref={fileInputRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="hidden" onChange={handleFileChange} />
       {inSource && (
         <textarea
@@ -472,11 +515,17 @@ export default function RichTextEditor({ value, onChange, loadMentionables, uplo
           }}
           spellCheck={false}
           aria-label={t('editor.htmlSource')}
-          className="block min-h-[20rem] w-full resize-y bg-transparent px-3 py-2 font-mono text-sm text-slate-900 outline-none dark:text-slate-100"
+          className={`block min-h-[20rem] w-full resize-y bg-transparent px-3 py-2 font-mono text-sm text-slate-900 outline-none dark:text-slate-100 ${fill ? 'min-h-0 flex-1' : ''}`}
         />
       )}
-      <div className={`rich-text-content px-3 py-2 text-slate-900 dark:text-slate-100 ${inSource ? 'hidden' : ''}`}>
-        <EditorContent editor={editor} />
+      <div className={`${fill ? 'min-h-0 flex-1 overflow-auto' : ''} ${inSource ? 'hidden' : ''}`}>
+        {renderBody ? (
+          renderBody(<EditorContent editor={editor} />)
+        ) : (
+          <div className="rich-text-content px-3 py-2 text-slate-900 dark:text-slate-100">
+            <EditorContent editor={editor} />
+          </div>
+        )}
       </div>
       {videoDialogOpen && <VideoDialog onInsert={handleVideoInsert} onCancel={() => setVideoDialogOpen(false)} />}
       {linkDialog && (

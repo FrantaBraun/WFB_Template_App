@@ -139,8 +139,9 @@ class AuthClient:
         return r.json()
 
     async def get_group_attributes(self, *, access_token: str, group_id: str) -> dict:
-        """{application_group_id, user_data, updated_at} - user_data only,
-        system_data is never included (hidden by the auth service itself)."""
+        """{application_group_id, role, user_data, updated_at} - system_data
+        is never included (hidden by the auth service itself). role is the
+        user's role in the group (USER / OPERATOR / ADMIN)."""
         self._require_api_key()
         r = await self._http.get(
             f"/api/auth/me/group-attributes/{group_id}",

@@ -23,7 +23,7 @@ from app.api.auth.schemas import (
     UserDataUpdate,
     UserUpdate,
 )
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, sync_admin_flag
 from app.config import get_settings
 from app.models.user import User
 from app.security.jwt import bearer_scheme, get_current_user_claims
@@ -51,29 +51,6 @@ def _raise_for_response(response: httpx.Response) -> NoReturn:
         detail=detail,
         headers={"Retry-After": retry_after} if retry_after else None,
     )
-
-async def _check_admin(credentials: HTTPAuthorizationCredentials, current_user: User, application_group_id: str, db: AsyncSession) -> User:
-    """Checks the upstream role for the current user and updates the local user row's is_admin flag if it differs from the upstream role. This ensures that the local user row's is_admin flag is always in sync with the upstream role, which is important for access control in the application. The function returns the updated current_user object."""
-
-    if not application_group_id:
-        # The role lives in the group attributes; without a group id there is
-        # nothing to read (and nothing to sync), so the stored flag stands.
-        return current_user
-
-    try:
-        group_attributes = await auth_client.get_group_attributes(
-                access_token=credentials.credentials, group_id=application_group_id
-            )
-    except httpx.HTTPStatusError as exc:
-        _raise_for_response(exc.response)
-
-    # Update the local user row's is_admin flag if it differs from the upstream role.
-    if current_user.is_admin != group_attributes.get("role", 'USER') == 'ADMIN':
-        current_user.is_admin = group_attributes.get("role", 'USER') == 'ADMIN'
-        await db.commit()
-        await db.refresh(current_user)
-    return current_user
-
 
 @router.post("/register", status_code=201)
 async def register(body: RegisterRequest) -> dict:
@@ -269,7 +246,16 @@ async def me(
         )
     user = result.get("user") or result
 
-    current_user = await _check_admin(credentials, current_user, result.get("application_group_id"), db)
+    # Keep the local is_admin flag in step with the role in the group. The role
+    # lives in the group attributes; without a group id there is nothing to read,
+    # so the stored flag stands (require_admin checks it again anyway).
+    if result.get("application_group_id"):
+        try:
+            current_user = await sync_admin_flag(
+                credentials.credentials, current_user, result["application_group_id"], db
+            )
+        except httpx.HTTPStatusError as exc:
+            _raise_for_response(exc.response)
 
     return {
         **user,

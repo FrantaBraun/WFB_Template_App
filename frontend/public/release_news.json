@@ -1,5 +1,7 @@
 {
   "unreleased": [
+    "The lists that drop down from a select box are readable in the dark theme: their options have a dark background and light text of their own instead of whatever the browser chose for a select with a transparent or tinted background",
+    "The shared rich-text editor can be handed over to the page that uses it, without changing how it looks by default: onEditor gives the TipTap editor (to count words, build an outline or move the cursor), extensions adds TipTap extensions, renderBody draws the editing area inside a wrapper of the page's choosing (a sheet of paper, a scroll area), fill makes it take the height of its parent with the toolbar fixed on top, and className adds classes to its outer box (the toolbar has the class rte-toolbar) so a page can restyle it",
     "Fixed the production build, which stopped at a leftover homepage file of another application (it imported files that exist only there); nothing changes on screen",
     "The Account page has a card that opens the user's account on the auth service - profile, security settings or privacy and data access - in the same tab with the user already signed in, while the sign-in to this application stays; an older sign-in that the link cannot be made for is asked to sign in once more",
     "Fixed the production build, which stopped at two leftovers (an unused footer parameter and an unused import) and so could not be packaged; nothing changes on screen",

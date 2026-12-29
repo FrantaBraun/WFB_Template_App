@@ -16,6 +16,7 @@ from app.config import get_settings
 from app.database import engine
 from app.logging_config import configure_logging
 from app.modules.registry import load_enabled_module_keys, start_background_tasks, stop_background_tasks
+from app.security.jwt import require_app_ids
 from app.services.auth_client import auth_client
 from app.services.endpoint_index import run_backfill
 from app.services.scheduler import shutdown_scheduler, start_scheduler
@@ -36,7 +37,9 @@ async def lifespan(app: FastAPI):
     AuthClient's HTTP connection and disposes the DB engine's connection pool
     on shutdown. The scheduler, the indexing and the module tasks are stopped
     before either of those, since their jobs use the DB engine - they must not
-    still be running once that engine is disposed."""
+    still be running once that engine is disposed.
+    A missing AUTH_APP_IDS stops the startup (see app.security.jwt)."""
+    require_app_ids()
     logger.info("Application startup")
     indexing_task = None
     if settings.scheduler_enabled:
