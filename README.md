@@ -1,10 +1,10 @@
-# Profesní web freelancer (WFB Freelancer)
+# František Braun Developer (WFB Freelancer)
 
 The owner's personal professional website, where they present themselves as a freelance developer and point to their experience and projects (www.withfbraun.com). A simple site that presents; it does not sell anything online.
 
 This repository doesn't ship a single app — it hosts a shared core plus one branch per application, so improvements to the shared foundation are made once and carried into every app instead of being duplicated per app.
 
-## About Profesní web freelancer
+## About František Braun Developer
 
 **Public site** (Czech first, English through the existing i18n; fully responsive; GDPR and legal pages included)
 

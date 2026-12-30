@@ -69,7 +69,7 @@ export default function LegalShell({ kind }: { kind: LegalKind }) {
         ))}
       </div>
 
-      <nav className="mt-12 flex flex-wrap gap-x-5 gap-y-2 border-t border-slate-200 pt-6 text-sm dark:border-slate-800">
+      {false && <nav className="mt-12 flex flex-wrap gap-x-5 gap-y-2 border-t border-slate-200 pt-6 text-sm dark:border-slate-800">
         {(['privacy', 'terms', 'cookies'] as const)
           .filter((other) => other !== kind)
           .map((other) => (
@@ -81,6 +81,7 @@ export default function LegalShell({ kind }: { kind: LegalKind }) {
           {t('legal.backHome')}
         </Link>
       </nav>
+      }
     </article>
   )
 }

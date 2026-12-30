@@ -1,6 +1,6 @@
 {
   "meta": {
-    "description": "Freelance vývojář: weby, integrace s aplikacemi třetích stran, automatizace a digitalizace pro malé podnikatele – řešení na míru."
+    "description": "WFB vývojář: weby, integrace s aplikacemi třetích stran, automatizace a digitalizace pro malé podnikatele – řešení na míru."
   },
   "common": {
     "save": "Uložit",
@@ -183,7 +183,7 @@
     "loadError": "Načtení novinek se nezdařilo."
   },
   "nav": {
-    "brand": "Profesní web freelancer"
+    "brand": "František Braun Developer"
   },
   "footer": {
     "ecosystem": "WithFBraun",

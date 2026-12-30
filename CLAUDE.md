@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Application: Profesní web freelancer (WFB Freelancer)
+## Application: František Braun Developer (WFB Freelancer)
 
 **Purpose:** The owner's personal professional website, where they present themselves as a freelance developer and point to their experience and projects (their wider presence is at www.withfbraun.com). A simple site: it presents, it does not sell anything online.
 

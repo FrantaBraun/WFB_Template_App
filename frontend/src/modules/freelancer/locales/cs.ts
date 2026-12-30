@@ -28,7 +28,7 @@ export const cs = {
     jobTitle: 'Freelance vývojář',
   },
   home: {
-    metaTitle: 'Freelance vývojář – weby, integrace a automatizace',
+    metaTitle: 'WFB – weby, integrace a automatizace',
     eyebrow: 'Freelance vývojář',
     title: 'Weby, integrace a automatizace pro malé podnikatele',
     lead: 'Pomáhám podnikatelům, pro které jsou digitální nástroje nutností, ne hlavním oborem. Navrhnu a postavím řešení na míru, které jim ulehčí práci – a které si pak mohou sami spravovat.',
