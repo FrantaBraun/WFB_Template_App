@@ -15,6 +15,7 @@ import respx
 from httpx import ASGITransport, AsyncClient, Response
 
 from app.config import get_settings
+from app.models.user import User
 
 AUTH_URL = get_settings().auth_url
 
@@ -207,6 +208,44 @@ async def test_me_wrapper_shape_with_user_populated_also_handled(
     assert resp.status_code == 200
     assert resp.json()["login"] == "alogin"
     assert resp.json()["application_group_id"] == "g1"
+
+
+@pytest.mark.parametrize(
+    ("stored", "role", "expected"),
+    [
+        (False, "ADMIN", True),
+        (True, "ADMIN", True),
+        (True, "USER", False),
+        (True, "OPERATOR", False),
+        (False, "USER", False),
+    ],
+)
+@respx.mock
+async def test_me_is_admin_follows_the_role_in_the_group(
+    db_session, make_access_token, rsa_keypair, monkeypatch, stored, role, expected
+):
+    _, public_pem = rsa_keypair
+    monkeypatch.setattr("app.security.jwt._public_key", public_pem)
+    user = User(auth_sub=uuid.uuid4(), is_admin=stored)
+    db_session.add(user)
+    await db_session.commit()
+
+    respx.get(f"{AUTH_URL}/api/auth/me").mock(
+        return_value=Response(
+            200,
+            json={"consent_required": False, "application_group_id": "g1", "user": {"login": "a"}},
+        )
+    )
+    respx.get(f"{AUTH_URL}/api/auth/me/group-attributes/g1").mock(
+        return_value=Response(200, json={"application_group_id": "g1", "role": role})
+    )
+
+    resp = await _me_request(db_session, make_access_token, sub=str(user.auth_sub))
+
+    assert resp.status_code == 200
+    assert resp.json()["is_admin"] is expected
+    await db_session.refresh(user)
+    assert user.is_admin is expected
 
 
 @respx.mock
