@@ -6,10 +6,10 @@ from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, require_admin
 from app.database import get_db
 from app.models.user import User
-from app.security.jwt import get_current_user_claims
+from app.security.jwt import bearer_scheme, get_current_user_claims
 
 _optional_bearer = HTTPBearer(auto_error=False)
 
@@ -44,11 +44,20 @@ async def get_active_user(user: User = Depends(get_current_user)) -> User:
     return user
 
 
-async def get_active_admin(user: User = Depends(get_active_user)) -> User:
-    """An administrator (the local User.is_admin flag, never the auth role)
-    whose account is not blocked - for creating a category, which ordinary
-    users cannot do. A blocked account is told so first, whoever it is; a
-    signed-in user who is no administrator gets 403 {"code": "admin_required"}."""
-    if not user.is_admin:
-        raise HTTPException(status_code=403, detail={"code": "admin_required"})
-    return user
+async def get_active_admin(
+    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
+    user: User = Depends(get_active_user),
+    db: AsyncSession = Depends(get_db),
+) -> User:
+    """An administrator whose account is not blocked - for creating a category,
+    which ordinary users cannot do. Who is an administrator is decided by
+    require_admin, so the role is read from the auth service again and the
+    stored is_admin flag alone lets nobody in. A blocked account is told so
+    first, whoever it is; a signed-in user who is no administrator gets 403
+    {"code": "admin_required"}."""
+    try:
+        return await require_admin(credentials=credentials, current_user=user, db=db)
+    except HTTPException as exc:
+        if exc.status_code != 403:
+            raise
+        raise HTTPException(status_code=403, detail={"code": "admin_required"}) from exc
